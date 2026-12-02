@@ -1,0 +1,142 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#fff0f5">
+<title>A little surprise for you ❤️</title>
+<style>
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; min-height: 100vh; display: grid; place-items: center;
+    padding: 24px 16px; color: #812044;
+    font-family: system-ui, -apple-system, Segoe UI, sans-serif;
+    background: radial-gradient(circle at top, #fff 0, #fff0f5 48%, #ffd9e7 100%);
+  }
+  main { width: min(100%, 410px); text-align: center; }
+  .eyebrow { font-size: 12px; letter-spacing: .2em; font-weight: 800; color: #b52d62; }
+  h1 { font: 700 29px Georgia, serif; margin: 10px 0 8px; }
+  .intro { margin: 0 0 20px; color: #96536d; font-size: 14px; }
+  .card {
+    position: relative; width: 100%; aspect-ratio: 1 / 1.12;
+    overflow: hidden; border-radius: 24px; border: 1px solid #f2b7cc;
+    box-shadow: 0 16px 40px #9d31501c; background: #ffe5ee;
+    touch-action: none; user-select: none;
+  }
+  .message {
+    position: absolute; inset: 0; display: flex; flex-direction: column;
+    align-items: center; justify-content: center; padding: 24px;
+    background: radial-gradient(circle at 50% 30%, #fff 0, #ffe8f0 58%, #ffc9dc 100%);
+  }
+  .heart { font-size: 68px; line-height: 1.2; }
+  .message h2 { font: 700 32px Georgia, serif; margin: 12px 0; color: #a51e54; }
+  .message p { margin: 0; line-height: 1.6; color: #87324f; }
+  .sparkles { margin-top: 16px; font-size: 25px; }
+  canvas { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: none; }
+  .hint { min-height: 42px; display: grid; place-items: center; font-size: 14px; color: #96536d; }
+  button {
+    border: 0; border-radius: 999px; padding: 12px 22px;
+    background: #b52d62; color: white; font-size: 14px; font-weight: 700;
+    cursor: pointer; box-shadow: 0 5px 14px #b52d6230;
+  }
+  footer { margin-top: 18px; font-size: 12px; color: #a5687f; }
+</style>
+</head>
+<body>
+<main>
+  <div class="eyebrow">A LITTLE SURPRISE FOR YOU</div>
+  <h1>Someone has a message for you…</h1>
+  <p class="intro">Use your finger to scratch the silver card below 💗</p>
+  <section class="card" id="card" aria-label="Scratch to reveal a love message">
+    <div class="message">
+      <div class="heart">❤️</div>
+      <h2>I LOVE YOU, BABY!</h2>
+      <p>You make my world sweeter just by being in it.<br>Sending you the biggest hug and a thousand kisses.</p>
+      <div class="sparkles">🥰 💕 😘</div>
+    </div>
+    <canvas id="scratch" aria-label="Scratch this layer to reveal the message"></canvas>
+  </section>
+  <div class="hint" id="hint" aria-live="polite">☝️ Scratch the silver layer to reveal your surprise!</div>
+  <button id="reset" type="button">Hide the surprise again ↻</button>
+  <footer>Made with love, just for you. ❤️</footer>
+</main>
+<script>
+(() => {
+  const card = document.getElementById('card');
+  const canvas = document.getElementById('scratch');
+  const ctx = canvas.getContext('2d', { willReadFrequently: true });
+  const hint = document.getElementById('hint');
+  let drawing = false, revealed = false, lastCheck = 0;
+
+  function setup() {
+    const rect = card.getBoundingClientRect();
+    const dpr = Math.max(1, window.devicePixelRatio || 1);
+    canvas.width = Math.round(rect.width * dpr);
+    canvas.height = Math.round(rect.height * dpr);
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    const grad = ctx.createLinearGradient(0, 0, rect.width, rect.height);
+    grad.addColorStop(0, '#d6d6df');
+    grad.addColorStop(.25, '#fafafd');
+    grad.addColorStop(.5, '#aaaab5');
+    grad.addColorStop(.75, '#eeeeF3');
+    grad.addColorStop(1, '#b8b8c3');
+    ctx.globalCompositeOperation = 'source-over';
+    ctx.fillStyle = grad;
+    ctx.fillRect(0, 0, rect.width, rect.height);
+    ctx.fillStyle = '#666675';
+    ctx.textAlign = 'center';
+    ctx.font = '800 18px system-ui, sans-serif';
+    ctx.fillText('SCRATCH HERE', rect.width / 2, rect.height / 2 - 7);
+    ctx.font = '28px system-ui, sans-serif';
+    ctx.fillText('✨  💗  ✨', rect.width / 2, rect.height / 2 + 38);
+    ctx.globalCompositeOperation = 'destination-out';
+    drawing = false;
+    revealed = false;
+    lastCheck = 0;
+    hint.textContent = '☝️ Scratch the silver layer to reveal your surprise!';
+  }
+
+  function eraseAt(event) {
+    if (!drawing || revealed) return;
+    const rect = canvas.getBoundingClientRect();
+    const x = event.clientX - rect.left;
+    const y = event.clientY - rect.top;
+    ctx.beginPath();
+    ctx.arc(x, y, 23, 0, Math.PI * 2);
+    ctx.fill();
+    if (Date.now() - lastCheck > 250) {
+      lastCheck = Date.now();
+      checkProgress();
+    }
+  }
+
+  function checkProgress() {
+    const pixels = ctx.getImageData(0, 0, canvas.width, canvas.height).data;
+    let transparent = 0, sampled = 0;
+    for (let i = 3; i < pixels.length; i += 32) {
+      sampled++;
+      if (pixels[i] < 100) transparent++;
+    }
+    if (transparent / sampled > 0.42) {
+      revealed = true;
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      hint.textContent = '💕 Surprise revealed! Sending you all my love!';
+    }
+  }
+
+  canvas.addEventListener('pointerdown', event => {
+    if (revealed) return;
+    drawing = true;
+    canvas.setPointerCapture(event.pointerId);
+    eraseAt(event);
+  });
+  canvas.addEventListener('pointermove', eraseAt);
+  canvas.addEventListener('pointerup', () => { drawing = false; checkProgress(); });
+  canvas.addEventListener('pointercancel', () => { drawing = false; });
+  document.getElementById('reset').addEventListener('click', setup);
+  window.addEventListener('resize', setup);
+  setup();
+})();
+</script>
+</body>
+</html>
